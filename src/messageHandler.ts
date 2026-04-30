@@ -5,7 +5,18 @@ import { shouldConsider } from './messageFilter.js';
 import type { Translator } from './translator.js';
 import type { Logger } from './logger.js';
 
-const FLAG_BY_LANG: Record<string, string> = { en: '🇬🇧', es: '🇪🇸', fr: '🇫🇷', de: '🇩🇪', it: '🇮🇹', pt: '🇵🇹' };
+const FLAG_BY_LANG: Record<string, string> = {
+  en: '🇬🇧',
+  es: '🇪🇸',
+  fr: '🇫🇷',
+  de: '🇩🇪',
+  it: '🇮🇹',
+  pt: '🇵🇹',
+  ru: '🇷🇺',
+  uk: '🇺🇦',
+  ja: '🇯🇵',
+  zh: '🇨🇳',
+};
 
 export interface HandlerDeps {
   translator: Translator;
@@ -48,9 +59,9 @@ export async function handleMessage(message: Message, deps: HandlerDeps): Promis
       logger.debug({ msgId: message.id }, 'translation identical, skipping reply');
       return;
     }
-    const flag = FLAG_BY_LANG[detected] ?? '';
-    const prefix = flag ? `${flag} → 🇷🇺` : `${detected.toUpperCase()} → ${config.targetLang.toUpperCase()}`;
-    const body = `${prefix}\n${translated}`;
+    const sourceLabel = FLAG_BY_LANG[detected] ?? detected.toUpperCase();
+    const targetLabel = FLAG_BY_LANG[config.targetLang] ?? config.targetLang.toUpperCase();
+    const body = `${sourceLabel} → ${targetLabel}\n${translated}`;
     await message.reply({ content: body.slice(0, 2000), allowedMentions: { repliedUser: false } });
     logger.info({ msgId: message.id, detected, length: translated.length }, 'translated');
   } catch (err) {

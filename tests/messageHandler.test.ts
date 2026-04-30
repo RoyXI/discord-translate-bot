@@ -93,6 +93,26 @@ describe('handleMessage', () => {
     expect(msg.reply).not.toHaveBeenCalled();
   });
 
+  it('uses the configured target language flag in the reply prefix', async () => {
+    translator.translate.mockResolvedValue('Hallo, wie geht es dir heute, mein Freund?');
+    const msg = makeMessage();
+    const config = { ...baseConfig, sourceLangs: ['en'], targetLang: 'de' };
+    await handleMessage(msg as never, { translator, config, logger: silentLogger });
+    expect(translator.translate).toHaveBeenCalledWith(msg.content, 'en', 'de');
+    const arg = msg.reply.mock.calls[0]![0] as { content: string };
+    expect(arg.content).toContain('🇬🇧 → 🇩🇪');
+    expect(arg.content).not.toContain('🇷🇺');
+  });
+
+  it('falls back to uppercase ISO code when no flag is mapped', async () => {
+    translator.translate.mockResolvedValue('Translated body');
+    const msg = makeMessage();
+    const config = { ...baseConfig, sourceLangs: ['en'], targetLang: 'xx' };
+    await handleMessage(msg as never, { translator, config, logger: silentLogger });
+    const arg = msg.reply.mock.calls[0]![0] as { content: string };
+    expect(arg.content).toContain('🇬🇧 → XX');
+  });
+
   it('logs and swallows translator errors without throwing', async () => {
     translator.translate.mockRejectedValue(new Error('boom'));
     const msg = makeMessage();
